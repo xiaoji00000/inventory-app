@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>仓库管理系统</title>
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#007bff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <style>
+        :root { color-scheme: light dark; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+            color: #555;
+            transition: background-color 0.3s, color 0.3s;
+            -webkit-text-size-adjust: 100%;
+            word-break: break-word;
+        }
+        body.dark-theme {
+            background-color: #2a2a2a;
+            color: #cccccc;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            align-items: start;
+        }
+        .card {
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            padding: 15px;
+            background-color: #fff;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, width 0.3s ease;
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+        }
+        .card.expanded {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 550px;
+            margin: 0 auto;
+            z-index: 10;
+        }
+        body.dark-theme .card {
+            border-color: #555;
+            background-color: #3a3a3a;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        body.dark-theme .card.expanded {
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .card-header:hover { background-color: #f5f5f5; }
+        body.dark-theme .card-header:hover { background-color: #4a4a4a; }
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: #1a3c6b;
+        }
+        body.dark-theme .card-header h2 { color: #99ccff; }
+        .collapse-btn { width: 20px; height: 20px; visibility: hidden; }
+        .card-content {
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 0;
+        }
+        .card-content:not(.collapsed) {
+            max-height: 1000px;
+            opacity: 1;
+            padding: 15px;
+        }
+        body.dark-theme .card-content {
+            background-color: #3a3a3a;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        body.dark-theme .form-group label { color: #cccccc; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background-color: #fff;
+            color: #555;
+            font-size: 1em;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #007bff; outline: none; }
+        body.dark-theme .form-group input,
+        body.dark-theme .form-group select {
+            border-color: #555;
+            background-color: #4a4a4a;
+            color: #cccccc;
+        }
+        body.dark-theme .form-group input:focus,
+        body.dark-theme .form-group select:focus { border-color: #66b0ff; }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover { background-color: #0056b3; transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        body.dark-theme button { background-color: #0056b3; }
+        body.dark-theme button:hover { background-color: #003d80; }
+        .add-category-btn { width: auto; margin-top: 5px; padding: 8px 12px; font-size: 0.9em; }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 10px;
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        body.dark-theme table {
+            background-color: #3a3a3a;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            color: #555;
+        }
+        body.dark-theme th,
+        body.dark-theme td { border-bottom: 1px solid #555; color: #cccccc; }
+        th { background-color: #e6f0fa; font-weight: bold; color: #1a3c6b; }
+        body.dark-theme th { background-color: #4a4a4a; color: #99ccff; }
+        tr:hover { background-color: #f5f5f5; }
+        body.dark-theme tr:hover { background-color: #4a4a4a; }
+        .error { color: #e63946; margin-top: 10px; font-size: 0.9em; }
+        body.dark-theme .error { color: #ff6666; }
+
+        /* —— 手机端适配（不改动桌面布局）—— */
+        @media (max-width: 600px) {
+            body { padding: 12px; }
+            .container { display: block; }
+            .card { max-width: 100%; }
+            .card.expanded { transform: none; max-width: 100%; }
+            .card-header h2 { font-size: 1.2em; }
+            button { width: 100%; }
+            .form-group input, .form-group select { font-size: 16px; } /* 防止 iOS 输入放大 */
+            /* 表格横向滚动，保持原有表头/列布局 */
+            table { display: block; overflow-x: auto; white-space: nowrap; }
+            th, td { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header" data-section="theme-section">
+                <h2>仓库管理系统</h2>
+                <span class="collapse-btn"></span>
+            </div>
+            <div class="card-content collapsed" id="theme-section">
+                <button id="theme-toggle">🌙 切换主题</button>
+                <button id="undo-action">撤销上一个操作</button>
+                <div class="error" id="theme-error"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" data-section="create-item-section">
+                <h2>新建物品</h2>
+                <span class="collapse-btn"></span>
+            </div>
+            <div class="card-content collapsed" id="create-item-section">
+                <div class="form-group">
+                    <label for="item-name">物品名称</label>
+                    <input type="text" id="item-name" placeholder="请输入物品名称">
+                </div>
+                <div class="form-group">
+                    <label for="item-category">类别</label>
+                    <select id="item-category">
+                        <option value="">选择类别</option>
+                        <option value="category1">类别1</option>
+                        <option value="category2">类别2</option>
+                    </select>
+                    <button id="add-category" class="add-category-btn">添加自定义类别</button>
+                </div>
+                <div class="form-group">
+                    <label for="item-quantity">初始数量</label>
+                    <input type="number" id="item-quantity" placeholder="请输入初始数量">
+                </div>
+                <button id="create-item">新建物品</button>
+                <div class="error" id="create-error"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" data-section="operate-item-section">
+                <h2>操作物品</h2>
+                <span class="collapse-btn"></span>
+            </div>
+            <div class="card-content collapsed" id="operate-item-section">
+                <div class="form-group">
+                    <label for="select-item">选择物品</label>
+                    <select id="select-item">
+                        <option value="">-- 选择物品 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="operation-type">操作类型</label>
+                    <select id="operation-type">
+                        <option value="increase">增加数量</option>
+                        <option value="decrease">减少数量</option>
+                        <option value="delete">删除物品</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="operation-quantity">数量（增/减时）</label>
+                    <input type="number" id="operation-quantity" placeholder="请输入数量">
+                </div>
+                <button id="operate-item">执行操作</button>
+                <div class="error" id="operate-error"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" data-section="inventory-stats-section">
+                <h2>库存统计</h2>
+                <span class="collapse-btn"></span>
+            </div>
+            <div class="card-content collapsed" id="inventory-stats-section">
+                <table id="stats-table">
+                    <thead>
+                        <tr>
+                            <th>类别</th>
+                            <th>物品数量</th>
+                            <th>总计</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 动态填充 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" data-section="item-list-section">
+                <h2>物品列表</h2>
+                <span class="collapse-btn"></span>
+            </div>
+            <div class="card-content collapsed" id="item-list-section">
+                <div class="form-group">
+                    <label for="search-item">搜索</label>
+                    <input type="text" id="search-item" placeholder="请输入搜索内容">
+                </div>
+                <div class="form-group">
+                    <label for="filter-type">过滤</label>
+                    <select id="filter-type">
+                        <option value="all">所有物品</option>
+                        <option value="non-zero">数量 > 0</option>
+                        <option value="by-category">按类别筛选</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="select-category">选择类别</label>
+                    <select id="select-category">
+                        <option value="all">所有类别</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>显示方式</label>
+                    <select id="display-mode">
+                        <option value="all">所有物品</option>
+                        <option value="by-category">按类别分组</option>
+                    </select>
+                </div>
+                <table id="item-table">
+                    <thead>
+                        <tr>
+                            <th>物品名称</th>
+                            <th>类别</th>
+                            <th>数量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 动态填充 -->
+                    </tbody>
+                </table>
+                <div class="error" id="list-error"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据持久化
+        let items = JSON.parse(localStorage.getItem('warehouseItems')) || [
+            { name: '示例物品', category: '类别1', quantity: 10 }
+        ];
+        let history = JSON.parse(localStorage.getItem('warehouseHistory')) || [];
+
+        // 保存数据到 localStorage
+        function saveData() {
+            try {
+                localStorage.setItem('warehouseItems', JSON.stringify(items));
+                localStorage.setItem('warehouseHistory', JSON.stringify(history));
+                console.log('Data saved to localStorage:', { items: items.length, history: history.length });
+            } catch (e) {
+                showError('theme-error', '数据保存失败：' + e.message);
+                console.error('Save data error:', e);
+            }
+        }
+
+        // 加载和保存主题状态
+        function loadTheme() {
+            const isDark = localStorage.getItem('warehouseTheme') === 'dark';
+            if (isDark) {
+                document.body.classList.add('dark-theme');
+                const themeToggle = document.getElementById('theme-toggle');
+                if (themeToggle) themeToggle.textContent = '☀️ 切换亮主题';
+            }
+            console.log('Theme loaded:', isDark ? 'dark' : 'light');
+        }
+
+        function saveTheme() {
+            const isDark = document.body.classList.contains('dark-theme');
+            localStorage.setItem('warehouseTheme', isDark ? 'dark' : 'light');
+            console.log('Theme saved:', isDark ? 'dark' : 'light');
+        }
+
+        // 更新错误提示
+        function showError(elementId, message) {
+            const errorElement = document.getElementById(elementId);
+            if (errorElement) {
+                errorElement.textContent = message;
+                setTimeout(() => { errorElement.textContent = ''; }, 3000);
+            } else {
+                console.error(`Error element not found: ${elementId}`);
+            }
+            console.log(`Error displayed: ${message} in ${elementId}`);
+        }
+
+        // 更新物品下拉列表
+        function updateItemSelect() {
+            const select = document.getElementById('select-item');
+            if (!select) {
+                showError('operate-error', '无法找到物品选择下拉列表');
+                console.error('Item select not found');
+                return;
+            }
+            select.innerHTML = '<option value="">-- 选择物品 --</option>';
+            items.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.name;
+                option.textContent = item.name;
+                select.appendChild(option);
+            });
+            console.log('Updated item select:', items.length, 'items');
+        }
+
+        // 更新物品表格
+        function updateItemTable() {
+            const tbody = document.getElementById('item-table')?.querySelector('tbody');
+            if (!tbody) {
+                showError('list-error', '无法找到物品表格');
+                console.error('Item table not found');
+                return;
+            }
+            tbody.innerHTML = '';
+            items.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.category}</td>
+                    <td>${item.quantity}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            console.log('Updated item table:', items.length, 'rows');
+        }
+
+        // 更新库存统计表格
+        function updateStatsTable() {
+            const tbody = document.getElementById('stats-table')?.querySelector('tbody');
+            if (!tbody) {
+                showError('list-error', '无法找到统计表格');
+                console.error('Stats table not found');
+                return;
+            }
+            const categories = [...new Set(items.map(item => item.category))];
+            tbody.innerHTML = '';
+            categories.forEach(category => {
+                const categoryItems = items.filter(item => item.category === category);
+                const totalQuantity = categoryItems.reduce((sum, item) => sum + item.quantity, 0);
+                const itemCount = categoryItems.length;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${category}</td>
+                    <td>${itemCount}</td>
+                    <td>${totalQuantity}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            console.log('Updated stats table:', categories.length, 'categories');
+        }
+
+        // 初始化类别下拉列表
+        function initializeCategorySelects() {
+            const categories = [...new Set(items.map(item => item.category))];
+            const selects = [document.getElementById('item-category'), document.getElementById('select-category')];
+            selects.forEach(select => {
+                if (select) {
+                    const currentValue = select.value;
+                    select.innerHTML = select.id === 'select-category' ? '<option value="all">所有类别</option>' : '<option value="">选择类别</option>';
+                    categories.forEach(category => {
+                        const option = document.createElement('option');
+                        option.value = category;
+                        option.textContent = category;
+                        select.appendChild(option);
+                    });
+                    select.value = currentValue || (select.id === 'select-category' ? 'all' : '');
+                } else {
+                    console.error(`Category select not found: ${select?.id}`);
+                }
+            });
+            console.log('Initialized category selects:', categories);
+        }
+
+        // 展开/折叠功能，点击整个卡片标题触发
+        document.body.addEventListener('click', (e) => {
+            const header = e.target.closest('.card-header');
+            if (header) {
+                const sectionId = header.getAttribute('data-section');
+                const section = document.getElementById(sectionId);
+                const card = section?.closest('.card');
+                if (!section || !card) {
+                    showError('theme-error', '无法找到折叠区域');
+                    console.error('Collapse section or card not found:', sectionId);
+                    return;
+                }
+                section.classList.toggle('collapsed');
+                card.classList.toggle('expanded');
+                console.log(`Toggled section ${sectionId}: ${section.classList.contains('collapsed') ? 'collapsed' : 'expanded'}`);
+            }
+        });
+
+        // 主题切换功能
+        document.getElementById('theme-toggle')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            try {
+                document.body.classList.toggle('dark-theme');
+                const isDark = document.body.classList.contains('dark-theme');
+                const themeToggle = document.getElementById('theme-toggle');
+                if (!themeToggle) {
+                    console.error('Theme toggle button not found');
+                    return;
+                }
+                themeToggle.textContent = isDark ? '☀️ 切换亮主题' : '🌙 切换暗主题';
+                saveTheme();
+                showError('theme-error', '主题切换成功');
+                console.log('Theme toggled:', isDark ? 'dark' : 'light');
+            } catch (e) {
+                showError('theme-error', '主题切换失败：' + e.message);
+                console.error('Theme toggle error:', e);
+            }
+        });
+
+        // 添加自定义类别功能
+        document.getElementById('add-category')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const newCategory = prompt('请输入新类别名称：');
+            if (newCategory && newCategory.trim() !== '') {
+                const categoryValue = newCategory.trim();
+                const select = document.getElementById('item-category');
+                if (!select) {
+                    showError('create-error', '无法找到类别下拉列表');
+                    console.error('Item category select not found');
+                    return;
+                }
+                const existingOption = Array.from(select.options).find(option => option.value === categoryValue);
+                if (existingOption) {
+                    showError('create-error', '该类别已存在');
+                    console.log('Category already exists:', categoryValue);
+                    return;
+                }
+                const option = document.createElement('option');
+                option.value = categoryValue;
+                option.textContent = categoryValue;
+                select.appendChild(option);
+                updateCategorySelects(categoryValue);
+                showError('create-error', '类别添加成功');
+                console.log('Added category:', categoryValue);
+            } else {
+                showError('create-error', '类别名称不能为空');
+                console.log('Empty category name entered');
+            }
+        });
+
+        // 更新所有类别下拉列表
+        function updateCategorySelects(newCategory) {
+            const selects = [document.getElementById('select-category'), document.getElementById('item-category')];
+            selects.forEach(select => {
+                if (select) {
+                    const existingOption = Array.from(select.options).find(option => option.value === newCategory);
+                    if (!existingOption) {
+                        const option = document.createElement('option');
+                        option.value = newCategory;
+                        option.textContent = newCategory;
+                        select.appendChild(option);
+                        console.log('Updated category select:', newCategory);
+                    }
+                } else {
+                    console.error('Category select not found for update:', newCategory);
+                }
+            });
+        }
+
+        // 新建物品
+        document.getElementById('create-item')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nameInput = document.getElementById('item-name');
+            const categorySelect = document.getElementById('item-category');
+            const quantityInput = document.getElementById('item-quantity');
+            if (!nameInput || !categorySelect || !quantityInput) {
+                showError('create-error', '无法找到输入字段');
+                console.error('Create item inputs not found:', { nameInput, categorySelect, quantityInput });
+                return;
+            }
+            const name = nameInput.value.trim();
+            const category = categorySelect.value;
+            const quantity = parseInt(quantityInput.value) || 0;
+            if (!name || !category) {
+                showError('create-error', '请填写物品名称和类别');
+                console.log('Create item failed: missing name or category', { name, category });
+                return;
+            }
+            if (items.find(i => i.name === name)) {
+                showError('create-error', '物品名称已存在');
+                console.log('Create item failed: duplicate name', name);
+                return;
+            }
+            items.push({ name, category, quantity });
+            history.push({ action: 'create', name, category, quantity });
+            updateItemSelect();
+            updateItemTable();
+            updateStatsTable();
+            saveData();
+            nameInput.value = '';
+            quantityInput.value = '';
+            categorySelect.value = '';
+            showError('create-error', '物品创建成功');
+            console.log('Created item:', { name, category, quantity });
+        });
+
+        // 操作物品
+        document.getElementById('operate-item')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const itemSelect = document.getElementById('select-item');
+            const operationSelect = document.getElementById('operation-type');
+            const quantityInput = document.getElementById('operation-quantity');
+            if (!itemSelect || !operationSelect || !quantityInput) {
+                showError('operate-error', '无法找到操作输入字段');
+                console.error('Operate item inputs not found:', { itemSelect, operationSelect, quantityInput });
+                return;
+            }
+            const name = itemSelect.value;
+            const operation = operationSelect.value;
+            const quantity = parseInt(quantityInput.value) || 0;
+            const item = items.find(i => i.name === name);
+            if (!item) {
+                showError('operate-error', '请选择一个物品');
+                console.log('Operate item failed: no item selected');
+                return;
+            }
+            if ((operation === 'increase' || operation === 'decrease') && quantity <= 0) {
+                showError('operate-error', '请输入有效的数量');
+                console.log('Operate item failed: invalid quantity', quantity);
+                return;
+            }
+            if (operation === 'increase') {
+                item.quantity += quantity;
+                history.push({ action: 'increase', name, quantity });
+                console.log('Increased quantity:', name, quantity);
+            } else if (operation === 'decrease') {
+                if (item.quantity < quantity) {
+                    showError('operate-error', '数量不足，无法减少');
+                    console.log('Decrease failed: insufficient quantity', name, item.quantity, quantity);
+                    return;
+                }
+                item.quantity -= quantity;
+                history.push({ action: 'decrease', name, quantity });
+                console.log('Decreased quantity:', name, quantity);
+            } else if (operation === 'delete') {
+                items = items.filter(i => i.name !== name);
+                history.push({ action: 'delete', name, category: item.category, quantity: item.quantity });
+                console.log('Deleted item:', name);
+            }
+            updateItemSelect();
+            updateItemTable();
+            updateStatsTable();
+            saveData();
+            quantityInput.value = '';
+            showError('operate-error', '操作完成');
+        });
+
+        // 撤销操作
+        document.getElementById('undo-action')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const lastAction = history.pop();
+            if (!lastAction) {
+                showError('theme-error', '无操作可撤销');
+                console.log('Undo failed: no actions in history');
+                return;
+            }
+            if (lastAction.action === 'create') {
+                items = items.filter(i => i.name !== lastAction.name);
+                console.log('Undid create:', lastAction.name);
+            } else if (lastAction.action === 'increase') {
+                const item = items.find(i => i.name === lastAction.name);
+                if (item) item.quantity -= lastAction.quantity;
+                console.log('Undid increase:', lastAction.name, lastAction.quantity);
+            } else if (lastAction.action === 'decrease') {
+                const item = items.find(i => i.name === lastAction.name);
+                if (item) item.quantity += lastAction.quantity;
+                console.log('Undid decrease:', lastAction.name, lastAction.quantity);
+            } else if (lastAction.action === 'delete') {
+                items.push({ name: lastAction.name, category: lastAction.category, quantity: lastAction.quantity });
+                console.log('Undid delete:', lastAction.name);
+            }
+            updateItemSelect();
+            updateItemTable();
+            updateStatsTable();
+            saveData();
+            showError('theme-error', '已撤销');
+        });
+
+        // 搜索和过滤
+        document.getElementById('search-item')?.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const tbody = document.getElementById('item-table')?.querySelector('tbody');
+            if (!tbody) {
+                showError('list-error', '无法找到物品表格');
+                console.error('Item table not found');
+                return;
+            }
+            const filteredItems = items.filter(item => item.name.toLowerCase().includes(searchTerm));
+            tbody.innerHTML = '';
+            filteredItems.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.category}</td>
+                    <td>${item.quantity}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            console.log('Filtered items:', filteredItems.length, 'for term:', searchTerm);
+        });
+
+        // 初始化
+        loadTheme();
+        initializeCategorySelects();
+        updateItemSelect();
+        updateItemTable();
+        updateStatsTable();
+        console.log('Page initialized');
+    </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(console.error);
+  });
+}
+</script>
+</body>
+</html>
